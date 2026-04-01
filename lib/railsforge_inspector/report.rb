@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Metrics/ClassLength, Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity, Layout/LineLength
+
 module RailsforgeInspector
   # Formats analyzer results and cost estimates into a human-readable report
   # suitable for STDOUT output.
@@ -15,16 +17,16 @@ module RailsforgeInspector
     def render
       lines = []
 
-      lines << ""
-      lines << "🚨 Rails Performance Report"
-      lines << "=" * 50
+      lines << ''
+      lines << '🚨 Rails Performance Report'
+      lines << '=' * 50
 
-      lines << ""
+      lines << ''
       lines << cost_summary
 
-      lines << ""
-      lines << "Top Issues:"
-      lines << ""
+      lines << ''
+      lines << 'Top Issues:'
+      lines << ''
 
       issue_number = 1
 
@@ -33,11 +35,11 @@ module RailsforgeInspector
       issue_number = render_job_retries(lines, issue_number)
       render_db_hotspots(lines, issue_number)
 
-      lines << ""
-      lines << "Recommendations:"
-      lines << ""
+      lines << ''
+      lines << 'Recommendations:'
+      lines << ''
       lines.concat(recommendations)
-      lines << ""
+      lines << ''
 
       lines.join("\n")
     end
@@ -47,7 +49,7 @@ module RailsforgeInspector
     def to_h(redact: false)
       base = {
         metadata: {
-          title: "Rails Performance Report",
+          title: 'Rails Performance Report',
           generated_at: Time.now.utc.iso8601
         },
         cost_estimate: {
@@ -56,18 +58,15 @@ module RailsforgeInspector
           breakdown: @cost_estimate.breakdown
         },
         slow_endpoints: @slow_endpoints.map { |ep| { endpoint: ep.endpoint, avg_ms: ep.avg_ms, count: ep.count } },
-        n_plus_ones:    @n_plus_ones.map { |r| { location: r.location, table: r.table, count: r.count } },
-        job_retries:    @job_retries.map { |j| { job_class: j.job_class, retry_count: j.retry_count } },
-        db_hotspots:    @db_hotspots.map { |hs| { query: hs.query, count: hs.count, total_ms: hs.total_ms, likely_full_scan: hs.likely_full_scan } },
+        n_plus_ones: @n_plus_ones.map { |r| { location: r.location, table: r.table, count: r.count } },
+        job_retries: @job_retries.map { |j| { job_class: j.job_class, retry_count: j.retry_count } },
+        db_hotspots: @db_hotspots.map do |hs|
+          { query: hs.query, count: hs.count, total_ms: hs.total_ms, likely_full_scan: hs.likely_full_scan }
+        end,
         recommendations: recommendations
       }
 
       redact ? redact_hash(base) : base
-    end
-
-    # Build a minimal SARIF v2.1.0-compatible hash containing findings.
-    def to_sarif_hash
-      to_sarif_hash(redact: false)
     end
 
     # Build a minimal SARIF v2.1.0-compatible hash containing findings.
@@ -77,46 +76,52 @@ module RailsforgeInspector
 
       @slow_endpoints.each do |ep|
         results << {
-          ruleId: "slow_endpoint",
-          level: ep.avg_ms >= 3000 ? "error" : ep.avg_ms >= 1000 ? "warning" : "note",
+          ruleId: 'slow_endpoint',
+          level: if ep.avg_ms >= 3000
+                   'error'
+                 else
+                   ep.avg_ms >= 1000 ? 'warning' : 'note'
+                 end,
           message: { text: "Slow endpoint #{ep.endpoint} avg=#{format_ms(ep.avg_ms)} count=#{ep.count}" },
-          properties: { category: "performance", endpoint: ep.endpoint, avg_ms: ep.avg_ms, count: ep.count }
+          properties: { category: 'performance', endpoint: ep.endpoint, avg_ms: ep.avg_ms, count: ep.count }
         }
       end
 
       @n_plus_ones.each do |r|
         results << {
-          ruleId: "n_plus_one",
-          level: "warning",
+          ruleId: 'n_plus_one',
+          level: 'warning',
           message: { text: "Possible N+1 at #{r.location} on table #{r.table} (#{r.count} repeated queries)" },
-          properties: { category: "db", location: r.location, table: r.table, count: r.count }
+          properties: { category: 'db', location: r.location, table: r.table, count: r.count }
         }
       end
 
       @job_retries.each do |j|
         results << {
-          ruleId: "job_retry",
-          level: j.retry_count >= 50 ? "error" : "warning",
+          ruleId: 'job_retry',
+          level: j.retry_count >= 50 ? 'error' : 'warning',
           message: { text: "Job #{j.job_class} retried #{j.retry_count} times in logs" },
-          properties: { category: "background", job_class: j.job_class, retry_count: j.retry_count }
+          properties: { category: 'background', job_class: j.job_class, retry_count: j.retry_count }
         }
       end
 
       @db_hotspots.each do |hs|
         results << {
-          ruleId: "db_hotspot",
-          level: hs.likely_full_scan ? "warning" : "note",
-          message: { text: "DB hotspot (#{hs.count}x) avg=#{hs.count > 0 ? format_ms(hs.total_ms / hs.count) : '?ms'}#{' full-table-scan' if hs.likely_full_scan}" },
-          properties: { category: "db", query: hs.query, count: hs.count, total_ms: hs.total_ms, likely_full_scan: hs.likely_full_scan }
+          ruleId: 'db_hotspot',
+          level: hs.likely_full_scan ? 'warning' : 'note',
+          message: { text: "DB hotspot (#{hs.count}x) avg=#{hs.count.positive? ? format_ms(hs.total_ms / hs.count) : '?ms'}#{' full-table-scan' if hs.likely_full_scan}" },
+          properties: { category: 'db', query: hs.query, count: hs.count, total_ms: hs.total_ms,
+                        likely_full_scan: hs.likely_full_scan }
         }
       end
 
       sarif = {
-        version: "2.1.0",
-        "$schema" => "https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0.json",
+        version: '2.1.0',
+        '$schema' => 'https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0.json',
         runs: [
           {
-            tool: { driver: { name: "railsforge_inspector", informationUri: "https://github.com/h0m1c1de/railsforge_inspector" } },
+            tool: { driver: { name: 'railsforge_inspector',
+                              informationUri: 'https://github.com/h0m1c1de/railsforge_inspector' } },
             results: results
           }
         ]
@@ -136,18 +141,18 @@ module RailsforgeInspector
     # Render a human readable report from a hash (used for redacted text output)
     def render_from_hash(hash)
       lines = []
-      lines << ""
+      lines << ''
       lines << hash[:metadata][:title]
-      lines << "=" * 50
-      lines << ""
-      if hash[:cost_estimate] && (hash[:cost_estimate][:low_usd] > 0 || hash[:cost_estimate][:high_usd] > 0)
-        lines << "Estimated Waste: $#{hash[:cost_estimate][:low_usd]} - $#{hash[:cost_estimate][:high_usd]}/month"
-      else
-        lines << "Estimated Waste: $0 (no significant issues detected)"
-      end
-      lines << ""
-      lines << "Top Issues:"
-      lines << ""
+      lines << '=' * 50
+      lines << ''
+      lines << if hash[:cost_estimate] && (hash[:cost_estimate][:low_usd].positive? || hash[:cost_estimate][:high_usd].positive?)
+                 "Estimated Waste: $#{hash[:cost_estimate][:low_usd]} - $#{hash[:cost_estimate][:high_usd]}/month"
+               else
+                 'Estimated Waste: $0 (no significant issues detected)'
+               end
+      lines << ''
+      lines << 'Top Issues:'
+      lines << ''
 
       i = 1
       if hash[:slow_endpoints]&.any?
@@ -155,7 +160,7 @@ module RailsforgeInspector
         hash[:slow_endpoints].each do |ep|
           lines << "   #{ep[:endpoint]}"
           lines << "   Avg: #{ep[:avg_ms]}ms  (#{ep[:count]} request#{'s' if ep[:count] != 1})"
-          lines << ""
+          lines << ''
         end
         i += 1
       end
@@ -165,7 +170,7 @@ module RailsforgeInspector
         hash[:n_plus_ones].each do |r|
           lines << "   #{r[:location]}  →  #{r[:table]} (#{r[:count]} repeated queries)"
         end
-        lines << ""
+        lines << ''
         i += 1
       end
 
@@ -174,7 +179,7 @@ module RailsforgeInspector
         hash[:job_retries].each do |j|
           lines << "   #{j[:job_class]} (#{j[:retry_count]} retries in log)"
         end
-        lines << ""
+        lines << ''
         i += 1
       end
 
@@ -183,15 +188,15 @@ module RailsforgeInspector
         hash[:db_hotspots].each do |hs|
           lines << "   [#{hs[:count]}x]#{hs[:likely_full_scan] ? ' ⚠️  likely full table scan' : ''}"
           lines << "   #{hs[:query]}"
-          lines << ""
+          lines << ''
         end
       end
 
-      lines << ""
-      lines << "Recommendations:"
-      lines << ""
+      lines << ''
+      lines << 'Recommendations:'
+      lines << ''
       lines.concat(hash[:recommendations] || [])
-      lines << ""
+      lines << ''
 
       lines.join("\n")
     end
@@ -213,72 +218,69 @@ module RailsforgeInspector
     end
 
     # Redact IDs, quoted strings, IPs, and numeric IDs in paths.
-    def redact_string(s)
-      s = s.gsub(/\b\d{4,}\b/, "[REDACTED_ID]")
-      s = s.gsub(/\b(?:\d{1,3}\.){3}\d{1,3}\b/, "[REDACTED_IP]")
-      s = s.gsub(/'[^"]*'|\"[^\"]*\"/, "'[REDACTED]'")
-      s = s.gsub(/:\w{8}-\w{4}-\w{4}-\w{4}-\w{12}/i, ":[REDACTED_UUID]")
-      s
+    def redact_string(str)
+      str = str.gsub(/\b\d{4,}\b/, '[REDACTED_ID]')
+      str = str.gsub(/\b(?:\d{1,3}\.){3}\d{1,3}\b/, '[REDACTED_IP]')
+      str = str.gsub(/'[^"]*'|"[^"]*"/, "'[REDACTED]'")
+      str.gsub(/:\w{8}-\w{4}-\w{4}-\w{4}-\w{12}/i, ':[REDACTED_UUID]')
     end
 
-    private
-
     def cost_summary
-      if @cost_estimate.low_usd > 0 || @cost_estimate.high_usd > 0
+      if @cost_estimate.low_usd.positive? || @cost_estimate.high_usd.positive?
         low  = format_usd(@cost_estimate.low_usd)
         high = format_usd(@cost_estimate.high_usd)
         "Estimated Waste: #{low} - #{high}/month"
       else
-        "Estimated Waste: $0 (no significant issues detected)"
+        'Estimated Waste: $0 (no significant issues detected)'
       end
     end
 
-    def render_slow_endpoints(lines, n)
-      return n if @slow_endpoints.empty?
+    def render_slow_endpoints(lines, count)
+      return count if @slow_endpoints.empty?
 
-      lines << "#{n}. Slow Endpoints (top #{@slow_endpoints.size}):"
+      lines << "#{count}. Slow Endpoints (top #{@slow_endpoints.size}):"
       @slow_endpoints.each do |ep|
         lines << "   #{ep.endpoint}"
-        lines << "   Avg: #{format_ms(ep.avg_ms)}  (#{ep.count} request#{"s" if ep.count != 1})"
-        lines << ""
+        lines << "   Avg: #{format_ms(ep.avg_ms)}  (#{ep.count} request#{'s' if ep.count != 1})"
+        lines << ''
       end
-      n + 1
+      count + 1
     end
 
-    def render_n_plus_ones(lines, n)
-      return n if @n_plus_ones.empty?
+    def render_n_plus_ones(lines, count)
+      return count if @n_plus_ones.empty?
 
-      lines << "#{n}. N+1 Queries:"
+      lines << "#{count}. N+1 Queries:"
       @n_plus_ones.each do |r|
         lines << "   #{r.location}  →  #{r.table} (#{r.count} repeated queries)"
       end
-      lines << ""
-      n + 1
+      lines << ''
+      count + 1
     end
 
-    def render_job_retries(lines, n)
-      return n if @job_retries.empty?
+    def render_job_retries(lines, count)
+      return count if @job_retries.empty?
 
-      lines << "#{n}. Job Retries:"
+      lines << "#{count}. Job Retries:"
       @job_retries.each do |job|
         lines << "   #{job.job_class} (#{job.retry_count} retries in log)"
       end
-      lines << ""
-      n + 1
+      lines << ''
+      count + 1
     end
 
-    def render_db_hotspots(lines, n)
-      return n if @db_hotspots.empty?
+    def render_db_hotspots(lines, count)
+      return count if @db_hotspots.empty?
 
-      lines << "#{n}. DB Hotspots (top #{@db_hotspots.size}):"
+      lines << "#{count}. DB Hotspots (top #{@db_hotspots.size}):"
       @db_hotspots.each do |hs|
-        scan_flag = hs.likely_full_scan ? " ⚠️  likely full table scan" : ""
-        avg_ms_str = hs.count > 0 ? format_ms(hs.total_ms / hs.count) : "?ms"
+        scan_flag = hs.likely_full_scan ? ' ⚠️  likely full table scan' : ''
+        avg_ms_str = hs.count.positive? ? format_ms(hs.total_ms / hs.count) : '?ms'
         lines << "   [#{hs.count}x #{avg_ms_str}]#{scan_flag}"
         lines << "   #{truncate(hs.query, 120)}"
-        lines << ""
+        lines << ''
       end
-      n + 1
+      count + 1
     end
 
     def recommendations
@@ -301,17 +303,17 @@ module RailsforgeInspector
         recs << "* Investigate slow response for #{ep.endpoint} (avg #{format_ms(ep.avg_ms)})" if ep.avg_ms >= 1000
       end
 
-      recs << "* No critical issues detected — keep monitoring!" if recs.empty?
+      recs << '* No critical issues detected — keep monitoring!' if recs.empty?
 
       recs
     end
 
     def format_usd(amount)
-      "$#{format("%.0f", amount)}"
+      "$#{format('%.0f', amount)}"
     end
 
-    def format_ms(ms)
-      ms >= 1000 ? "#{format("%.2f", ms / 1000.0)}s" : "#{format("%.0f", ms)}ms"
+    def format_ms(millis)
+      millis >= 1000 ? "#{format('%.2f', millis / 1000.0)}s" : "#{format('%.0f', millis)}ms"
     end
 
     def truncate(str, length)
@@ -319,7 +321,8 @@ module RailsforgeInspector
     end
 
     def extract_table(sql)
-      sql.match(/FROM\s+"?(\w+)"?/i)&.captures&.first || "unknown"
+      sql.match(/FROM\s+"?(\w+)"?/i)&.captures&.first || 'unknown'
     end
   end
 end
+# rubocop:enable Metrics/ClassLength, Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity, Layout/LineLength

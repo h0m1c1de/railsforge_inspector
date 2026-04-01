@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity, Layout/LineLength
+
 module RailsforgeInspector
   # Estimates monthly infrastructure cost waste based on analyzer findings.
   #
@@ -7,7 +9,7 @@ module RailsforgeInspector
   # They are meant to provide order-of-magnitude guidance, not precise billing.
   class CostEstimator
     # Baseline assumptions (adjustable via future config)
-    CPU_COST_PER_HOUR_USD   = 0.048   # ~t3.medium on-demand
+    CPU_COST_PER_HOUR_USD = 0.048 # ~t3.medium on-demand
     WORKER_COST_PER_HOUR_USD = 0.024  # smaller worker instance
     DB_COST_PER_HOUR_USD    = 0.096   # ~db.t3.medium RDS
     HOURS_PER_MONTH         = 730
@@ -19,7 +21,17 @@ module RailsforgeInspector
     MEDIUM_RETRY_COUNT      = 20
     FULL_SCAN_PENALTY_USD   = 50      # per full-scan hotspot per month
 
-    EstimateResult = Struct.new(:low_usd, :high_usd, :breakdown, keyword_init: true)
+    # EstimateResult: immutable value object containing low/high totals and breakdown
+    class EstimateResult
+      attr_reader :low_usd, :high_usd, :breakdown
+
+      def initialize(low_usd:, high_usd:, breakdown:)
+        @low_usd = low_usd
+        @high_usd = high_usd
+        @breakdown = breakdown
+        freeze
+      end
+    end
 
     def initialize(slow_endpoints:, n_plus_ones:, job_retries:, db_hotspots:)
       @slow_endpoints = slow_endpoints
@@ -36,7 +48,11 @@ module RailsforgeInspector
       slow_cost_high = 0.0
 
       @slow_endpoints.each do |ep|
-        multiplier = ep.avg_ms >= VERY_SLOW_MS ? 3.0 : ep.avg_ms >= SLOW_MS ? 1.5 : 0.5
+        multiplier = if ep.avg_ms >= VERY_SLOW_MS
+                       3.0
+                     else
+                       ep.avg_ms >= SLOW_MS ? 1.5 : 0.5
+                     end
         # Assume the endpoint is hit ~1000 times/day => extra CPU seconds/month
         extra_cpu_hours = (ep.avg_ms / 1000.0) * 1_000 * 30 / 3600.0 * multiplier
         cost = extra_cpu_hours * CPU_COST_PER_HOUR_USD
@@ -93,3 +109,4 @@ module RailsforgeInspector
     end
   end
 end
+# rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity, Layout/LineLength

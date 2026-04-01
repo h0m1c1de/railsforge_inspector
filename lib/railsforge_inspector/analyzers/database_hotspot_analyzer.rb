@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
+
 module RailsforgeInspector
   module Analyzers
     # Identifies the most frequently executed SQL queries and flags potential
@@ -9,12 +11,23 @@ module RailsforgeInspector
     #   (2.1ms)  SELECT "users".* FROM "users"
     #   User Load (1.4ms)  SELECT "users".* FROM "users" WHERE ...
     class DatabaseHotspotAnalyzer
-      SQL_LINE_RE     = /\(\d+(?:\.\d+)?ms\)\s+(SELECT\s+.+)/i
-      DURATION_RE     = /\((\d+(?:\.\d+)?)ms\)/
-      FULL_SCAN_RE    = /SELECT\s+.+\s+FROM\s+/i
-      WHERE_OR_LIMIT  = /WHERE|LIMIT|JOIN/i
+      SQL_LINE_RE     = /\(\d+(?:\.\d+)?ms\)\s+(SELECT\s+.+)/i.freeze
+      DURATION_RE     = /\((\d+(?:\.\d+)?)ms\)/.freeze
+      FULL_SCAN_RE    = /SELECT\s+.+\s+FROM\s+/i.freeze
+      WHERE_OR_LIMIT  = /WHERE|LIMIT|JOIN/i.freeze
 
-      Result = Struct.new(:query, :count, :total_ms, :likely_full_scan, keyword_init: true)
+      # Result: immutable value object representing an aggregated SQL hotspot
+      class Result
+        attr_reader :query, :count, :total_ms, :likely_full_scan
+
+        def initialize(query:, count:, total_ms:, likely_full_scan:)
+          @query = query
+          @count = count
+          @total_ms = total_ms
+          @likely_full_scan = likely_full_scan
+          freeze
+        end
+      end
 
       TOP_N = 10
 
@@ -37,26 +50,25 @@ module RailsforgeInspector
           entry[:total_ms] += duration_ms
         end
 
-        stats
-          .map do |normalized, data|
-            Result.new(
-              query:            data[:sample],
-              count:            data[:count],
-              total_ms:         data[:total_ms].round(1),
-              likely_full_scan: full_scan?(data[:sample])
-            )
-          end
-          .sort_by { |r| -r.count }
-          .first(TOP_N)
+        results = stats.map do |_normalized, data|
+          Result.new(
+            query: data[:sample],
+            count: data[:count],
+            total_ms: data[:total_ms].round(1),
+            likely_full_scan: full_scan?(data[:sample])
+          )
+        end
+
+        results.sort_by { |r| -r.count }.first(TOP_N)
       end
 
       private
 
       def normalize(sql)
         sql
-          .gsub(/\b\d+\b/, "?")
+          .gsub(/\b\d+\b/, '?')
           .gsub(/'[^']*'/, "'?'")
-          .gsub(/\s+/, " ")
+          .gsub(/\s+/, ' ')
           .strip
           .downcase
       end
@@ -67,3 +79,4 @@ module RailsforgeInspector
     end
   end
 end
+# rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength

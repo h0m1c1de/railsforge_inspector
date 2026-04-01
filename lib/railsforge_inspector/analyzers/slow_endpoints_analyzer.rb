@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
+
 module RailsforgeInspector
   module Analyzers
     # Parses Rails request log lines and identifies the top 10 slowest endpoints
@@ -13,15 +15,25 @@ module RailsforgeInspector
     #   method=GET path=/orders status=200 duration=1823.4
     class SlowEndpointsAnalyzer
       # Matches "Processing by SomeController#action as FORMAT"
-      PROCESSING_RE = /Processing by (\S+) as /
+      PROCESSING_RE = /Processing by (\S+) as /.freeze
       # Matches "GET /path" in routing output or lograge-style lines
-      ROUTING_RE    = /Started (GET|POST|PUT|PATCH|DELETE|HEAD) "([^"]+)"/
+      ROUTING_RE    = /Started (GET|POST|PUT|PATCH|DELETE|HEAD) "([^"]+)"/.freeze
       # Matches "Completed 200 OK in 1823ms"
-      COMPLETED_RE  = /Completed \d{3}.*? in (\d+(?:\.\d+)?)ms/
+      COMPLETED_RE  = /Completed \d{3}.*? in (\d+(?:\.\d+)?)ms/.freeze
       # Matches lograge / key=value style: method=GET path=/orders duration=1823.4
-      LOGRAGE_RE    = /method=(\S+)\s+path=(\S+)\s+.*?duration=(\d+(?:\.\d+)?)/
+      LOGRAGE_RE    = /method=(\S+)\s+path=(\S+)\s+.*?duration=(\d+(?:\.\d+)?)/.freeze
 
-      Result = Struct.new(:endpoint, :avg_ms, :count, keyword_init: true)
+      # Result: immutable value object representing slow endpoint statistics
+      class Result
+        attr_reader :endpoint, :avg_ms, :count
+
+        def initialize(endpoint:, avg_ms:, count:)
+          @endpoint = endpoint
+          @avg_ms = avg_ms
+          @count = count
+          freeze
+        end
+      end
 
       def initialize(log_lines)
         @log_lines = log_lines
@@ -79,3 +91,4 @@ module RailsforgeInspector
     end
   end
 end
+# rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity

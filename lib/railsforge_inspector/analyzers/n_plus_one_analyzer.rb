@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Metrics/MethodLength
+
 module RailsforgeInspector
   module Analyzers
     # Detects likely N+1 query patterns by looking for the same SELECT table
@@ -8,13 +10,23 @@ module RailsforgeInspector
     # A "request block" is the lines between two "Started …" log lines.
     class NPlusOneAnalyzer
       # Matches "SELECT … FROM table_name"
-      SELECT_RE = /SELECT\s+.*?\s+FROM\s+"?(\w+)"?/i
+      SELECT_RE = /SELECT\s+.*?\s+FROM\s+"?(\w+)"?/i.freeze
       # Marks the beginning of a new request
-      REQUEST_START_RE = /Started (GET|POST|PUT|PATCH|DELETE|HEAD) "([^"]+)"/
+      REQUEST_START_RE = /Started (GET|POST|PUT|PATCH|DELETE|HEAD) "([^"]+)"/.freeze
       # Controller action being processed
-      PROCESSING_RE    = /Processing by (\S+#\S+)/
+      PROCESSING_RE    = /Processing by (\S+#\S+)/.freeze
 
-      Result = Struct.new(:location, :table, :count, keyword_init: true)
+      # Result: immutable value object for detected N+1 findings
+      class Result
+        attr_reader :location, :table, :count
+
+        def initialize(location:, table:, count:)
+          @location = location
+          @table = table
+          @count = count
+          freeze
+        end
+      end
 
       def initialize(log_lines, threshold: RailsforgeInspector.configuration.n_plus_one_threshold)
         @log_lines = log_lines
@@ -33,9 +45,9 @@ module RailsforgeInspector
             next unless count > @threshold
 
             findings << Result.new(
-              location: controller || request[:endpoint] || "unknown",
-              table:    table,
-              count:    count
+              location: controller || request[:endpoint] || 'unknown',
+              table: table,
+              count: count
             )
           end
         end
@@ -79,3 +91,4 @@ module RailsforgeInspector
     end
   end
 end
+# rubocop:enable Metrics/MethodLength

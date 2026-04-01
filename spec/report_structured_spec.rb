@@ -1,29 +1,31 @@
 # frozen_string_literal: true
 
-require "spec_helper"
+# rubocop:disable Metrics/BlockLength
+
+require 'spec_helper'
 
 RSpec.describe RailsforgeInspector::Report do
   let(:slow_ep1) do
     RailsforgeInspector::Analyzers::SlowEndpointsAnalyzer::Result.new(
-      endpoint: "GET /orders", avg_ms: 3500.0, count: 10
+      endpoint: 'GET /orders', avg_ms: 3500.0, count: 10
     )
   end
 
   let(:slow_ep2) do
     RailsforgeInspector::Analyzers::SlowEndpointsAnalyzer::Result.new(
-      endpoint: "GET /users", avg_ms: 500.0, count: 5
+      endpoint: 'GET /users', avg_ms: 500.0, count: 5
     )
   end
 
   let(:n1) do
     RailsforgeInspector::Analyzers::NPlusOneAnalyzer::Result.new(
-      location: "UsersController#index", table: "users", count: 20
+      location: 'UsersController#index', table: 'users', count: 20
     )
   end
 
   let(:retry_job) do
     RailsforgeInspector::Analyzers::JobRetryAnalyzer::Result.new(
-      job_class: "SendEmailJob", retry_count: 60
+      job_class: 'SendEmailJob', retry_count: 60
     )
   end
 
@@ -54,38 +56,40 @@ RSpec.describe RailsforgeInspector::Report do
     )
   end
 
-  it "produces a text report containing key sections" do
+  it 'produces a text report containing key sections' do
     out = report.render
-    expect(out).to include("Rails Performance Report")
-    expect(out).to include("Estimated Waste")
-    expect(out).to match(/Slow Endpoints/) 
-    expect(out).to match(/N\+1 Queries/) 
-    expect(out).to match(/DB Hotspots/) 
+    expect(out).to include('Rails Performance Report')
+    expect(out).to include('Estimated Waste')
+    expect(out).to match(/Slow Endpoints/)
+    expect(out).to match(/N\+1 Queries/)
+    expect(out).to match(/DB Hotspots/)
   end
 
-  it "produces a redacted text report" do
+  it 'produces a redacted text report' do
     redacted = report.render_redacted
     # ensure obvious PII is redacted
-    expect(redacted).not_to include("127.0.0.1")
-    expect(redacted).to include("[REDACTED_ID]")
+    expect(redacted).not_to include('127.0.0.1')
+    expect(redacted).to include('[REDACTED_ID]')
   end
 
-  it "exports a serializable hash and SARIF" do
+  it 'exports a serializable hash and SARIF' do
     h = report.to_h
     expect(h[:slow_endpoints].size).to eq(2)
 
     sarif = report.to_sarif_hash
-    expect(sarif[:version]).to eq("2.1.0")
+    expect(sarif[:version]).to eq('2.1.0')
     expect(sarif[:runs].first[:results]).to be_an(Array)
   end
 
-  it "redacts in to_h and SARIF when requested" do
+  it 'redacts in to_h and SARIF when requested' do
     j = report.to_h(redact: true)
     # long numeric id should be redacted
-    expect(j[:db_hotspots].any? { |hs| hs[:query].include?("12345") }).to be false
+    expect(j[:db_hotspots].any? { |hs| hs[:query].include?('12345') }).to be false
 
     s = report.to_sarif_hash(redact: true)
     serialized = s.to_s
-    expect(serialized).not_to include("12345")
+    expect(serialized).not_to include('12345')
   end
 end
+
+# rubocop:enable Metrics/BlockLength

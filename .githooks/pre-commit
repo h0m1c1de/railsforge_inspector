@@ -2,17 +2,24 @@
 set -euo pipefail
 
 echo "Running RuboCop auto-correct..."
-# Attempt to auto-correct offenses. Don't fail the hook solely because RuboCop
-# returned non-zero (it may still have unfixable offenses); we'll inspect
-# staged changes afterwards and fail the commit so the user can review.
+
+# Compute a checksum of the index (staged tree) so we can tell whether
+# RuboCop actually modified anything during this run. This lets us allow
+# the commit when there are staged changes that RuboCop did not touch.
+index_snapshot_before=$(git ls-files -s | shasum -a 1 | awk '{print $1}')
+
+# Attempt to auto-correct offenses. Don't fail the hook solely because
+# RuboCop returned non-zero (it may still have unfixable offenses);
+# we'll inspect the index afterwards and fail the commit only if RuboCop
+# introduced changes.
 bundle exec rubocop -A || true
 
 # Stage any modifications RuboCop made
 git add -A
 
-# If there are staged changes (i.e. RuboCop changed files), stop the commit
-# so the user can review and re-run `git commit` after confirming the fixes.
-if ! git diff --cached --quiet; then
+index_snapshot_after=$(git ls-files -s | shasum -a 1 | awk '{print $1}')
+
+if [ "${index_snapshot_before}" != "${index_snapshot_after}" ]; then
   echo "\nRuboCop auto-corrected files and staged them for commit."
   echo "Please review the changes and run 'git commit' again when ready."
   echo "Changed files:"

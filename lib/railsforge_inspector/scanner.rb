@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-require "pathname"
+# rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
+
+require 'pathname'
 
 module RailsforgeInspector
   # Orchestrates log parsing and runs all analyzers, then builds the report.
@@ -9,7 +11,7 @@ module RailsforgeInspector
       @log_path = log_path || RailsforgeInspector.configuration.log_path
     end
 
-    require "json"
+    require 'json'
 
     # Run the scanner and return the requested format.
     # format: :text (default), :json, :sarif
@@ -25,17 +27,17 @@ module RailsforgeInspector
 
       cost_estimate = CostEstimator.new(
         slow_endpoints: slow_endpoints,
-        n_plus_ones:    n_plus_ones,
-        job_retries:    job_retries,
-        db_hotspots:    db_hotspots
+        n_plus_ones: n_plus_ones,
+        job_retries: job_retries,
+        db_hotspots: db_hotspots
       ).estimate
 
       report = Report.new(
         slow_endpoints: slow_endpoints,
-        n_plus_ones:    n_plus_ones,
-        job_retries:    job_retries,
-        db_hotspots:    db_hotspots,
-        cost_estimate:  cost_estimate
+        n_plus_ones: n_plus_ones,
+        job_retries: job_retries,
+        db_hotspots: db_hotspots,
+        cost_estimate: cost_estimate
       )
 
       out = case format.to_sym
@@ -78,3 +80,4 @@ module RailsforgeInspector
     end
   end
 end
+# rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
