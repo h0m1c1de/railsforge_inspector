@@ -7,4 +7,5 @@ gemspec
 group :development, :test do
   gem "rspec", "~> 3.12"
   gem "rubocop", "~> 1.50", require: false
+  gem "simplecov", "~> 0.22", require: false
 end

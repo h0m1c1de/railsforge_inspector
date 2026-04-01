@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Railsforge Inspector Report",
+  "type": "object",
+  "required": ["metadata", "cost_estimate", "slow_endpoints", "n_plus_ones", "job_retries", "db_hotspots", "recommendations"],
+  "properties": {
+    "metadata": { "type": "object", "required": ["title", "generated_at"] },
+    "cost_estimate": {
+      "type": "object",
+      "required": ["low_usd", "high_usd", "breakdown"],
+      "properties": { "low_usd": { "type": "number" }, "high_usd": { "type": "number" }, "breakdown": { "type": "object" } }
+    },
+    "slow_endpoints": { "type": "array" },
+    "n_plus_ones": { "type": "array" },
+    "job_retries": { "type": "array" },
+    "db_hotspots": { "type": "array" },
+    "recommendations": { "type": "array" }
+  }
+}

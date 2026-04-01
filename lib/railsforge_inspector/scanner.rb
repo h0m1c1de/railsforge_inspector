@@ -9,7 +9,13 @@ module RailsforgeInspector
       @log_path = log_path || RailsforgeInspector.configuration.log_path
     end
 
-    def run
+    require "json"
+
+    # Run the scanner and return the requested format.
+    # format: :text (default), :json, :sarif
+    # write_to: optional file path to write the output to (string)
+    # redact: when true, attempts to redact PII (IDs, quoted strings, IPs)
+    def run(format: :text, write_to: nil, redact: false)
       lines = read_log_lines
 
       slow_endpoints = Analyzers::SlowEndpointsAnalyzer.new(lines).analyze
@@ -24,13 +30,35 @@ module RailsforgeInspector
         db_hotspots:    db_hotspots
       ).estimate
 
-      Report.new(
+      report = Report.new(
         slow_endpoints: slow_endpoints,
         n_plus_ones:    n_plus_ones,
         job_retries:    job_retries,
         db_hotspots:    db_hotspots,
         cost_estimate:  cost_estimate
-      ).render
+      )
+
+      out = case format.to_sym
+            when :text
+              redact ? report.render_redacted : report.render
+            when :json
+              JSON.pretty_generate(report.to_h(redact: redact))
+            when :sarif
+              JSON.pretty_generate(report.to_sarif_hash(redact: redact))
+            else
+              warn "Unknown format: #{format}; falling back to text"
+              redact ? report.render_redacted : report.render
+            end
+
+      if write_to
+        begin
+          File.write(write_to, out)
+        rescue Errno::EACCES => e
+          warn "⚠️  Cannot write report to #{write_to}: #{e.message}"
+        end
+      end
+
+      out
     end
 
     private

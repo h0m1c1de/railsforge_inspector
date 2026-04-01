@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "Running RuboCop auto-correct..."
+# Attempt to auto-correct offenses. Don't fail the hook solely because RuboCop
+# returned non-zero (it may still have unfixable offenses); we'll inspect
+# staged changes afterwards and fail the commit so the user can review.
+bundle exec rubocop -A || true
+
+# Stage any modifications RuboCop made
+git add -A
+
+# If there are staged changes (i.e. RuboCop changed files), stop the commit
+# so the user can review and re-run `git commit` after confirming the fixes.
+if ! git diff --cached --quiet; then
+  echo "\nRuboCop auto-corrected files and staged them for commit."
+  echo "Please review the changes and run 'git commit' again when ready."
+  echo "Changed files:"
+  git --no-pager diff --name-only --cached
+  exit 1
+fi
+
+exit 0

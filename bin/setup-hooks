@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT_DIR"
+
+echo "Configuring git to use repository-managed hooks from .githooks..."
+git config core.hooksPath .githooks
+
+if [ -f .githooks/pre-commit ]; then
+  chmod +x .githooks/pre-commit || true
+  echo "Installed .githooks/pre-commit and made it executable."
+else
+  echo "Warning: .githooks/pre-commit not found in repository." >&2
+fi
+
+echo "Done. To disable, run: git config --unset core.hooksPath"

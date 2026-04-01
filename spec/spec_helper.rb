@@ -1,5 +1,16 @@
 # frozen_string_literal: true
 
+## SimpleCov: enable before loading app code so coverage is accurate
+if ENV["COVERAGE"]
+  require "simplecov"
+  SimpleCov.start do
+    add_filter "/spec/"
+    add_group "Analyzers", "lib/railsforge_inspector/analyzers"
+    add_group "Core", "lib/railsforge_inspector"
+  end
+  puts "== SimpleCov enabled: writing coverage to coverage/index.html =="
+end
+
 require "bundler/setup"
 require "railsforge_inspector"
 
