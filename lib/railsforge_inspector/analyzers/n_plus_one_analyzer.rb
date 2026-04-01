@@ -13,6 +13,8 @@ module RailsforgeInspector
       SELECT_RE = /SELECT\s+.*?\s+FROM\s+"?(\w+)"?/i.freeze
       # Marks the beginning of a new request
       REQUEST_START_RE = /Started (GET|POST|PUT|PATCH|DELETE|HEAD) "([^"]+)"/.freeze
+      # Marks the end of a request when Rails logs a Completed line
+      REQUEST_END_RE = /Completed \d{3}.*? in /.freeze
       # Controller action being processed
       PROCESSING_RE    = /Processing by (\S+#\S+)/.freeze
 
@@ -34,25 +36,36 @@ module RailsforgeInspector
       end
 
       def analyze
-        requests = split_into_requests
-        findings = []
+        aggregate_findings(collect_per_request_findings(split_into_requests)).sort_by { |r| -r.count }
+      end
 
-        requests.each do |request|
+      def collect_per_request_findings(requests)
+        requests.each_with_object([]) do |request, arr|
           controller = extract_controller(request[:lines])
           query_counts = count_select_patterns(request[:lines])
 
           query_counts.each do |table, count|
             next unless count > @threshold
 
-            findings << Result.new(
+            arr << Result.new(
               location: controller || request[:endpoint] || 'unknown',
               table: table,
               count: count
             )
           end
         end
+      end
 
-        findings.sort_by { |r| -r.count }
+      def aggregate_findings(per_request)
+        agg = Hash.new { |h, k| h[k] = { location: k[0], table: k[1], count: 0 } }
+        per_request.each { |finding| increment_agg(agg, finding) }
+
+        agg.values.map { |v| Result.new(location: v[:location], table: v[:table], count: v[:count]) }
+      end
+
+      def increment_agg(agg, finding)
+        key = [finding.location, finding.table]
+        agg[key][:count] += finding.count
       end
 
       private
@@ -63,8 +76,14 @@ module RailsforgeInspector
 
         @log_lines.each do |line|
           if (m = REQUEST_START_RE.match(line))
-            requests << current if current
-            current = { endpoint: "#{m[1]} #{m[2]}", lines: [] }
+            current = handle_request_start(m, requests, current)
+            next
+          end
+
+          if current && REQUEST_END_RE.match(line)
+            handle_request_end(line, requests, current)
+            current = nil
+            next
           end
 
           current[:lines] << line if current
@@ -72,6 +91,16 @@ module RailsforgeInspector
 
         requests << current if current
         requests
+      end
+
+      def handle_request_start(match, requests, current)
+        requests << current if current
+        { endpoint: "#{match[1]} #{match[2]}", lines: [] }
+      end
+
+      def handle_request_end(line, requests, current)
+        current[:lines] << line
+        requests << current
       end
 
       def extract_controller(lines)

@@ -3,6 +3,7 @@
 # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
 
 require 'pathname'
+require 'fileutils'
 
 module RailsforgeInspector
   # Orchestrates log parsing and runs all analyzers, then builds the report.
@@ -54,8 +55,12 @@ module RailsforgeInspector
 
       if write_to
         begin
+          dir = File.dirname(write_to)
+          FileUtils.mkdir_p(dir) unless ['.', '/'].include?(dir)
           File.write(write_to, out)
         rescue Errno::EACCES => e
+          warn "⚠️  Cannot write report to #{write_to}: #{e.message}"
+        rescue SystemCallError => e
           warn "⚠️  Cannot write report to #{write_to}: #{e.message}"
         end
       end
@@ -73,7 +78,15 @@ module RailsforgeInspector
         return []
       end
 
-      path.readlines(chomp: true)
+      # Return an enumerator that opens the file and yields chomped lines.
+      # The enumerator's block is executed on each external iteration, so
+      # analyzers can iterate the returned object multiple times without
+      # exhausting a single file handle.
+      Enumerator.new do |yielder|
+        path.open('r') do |f|
+          f.each_line(chomp: true) { |l| yielder << l }
+        end
+      end
     rescue Errno::EACCES => e
       warn "⚠️  Cannot read log file: #{e.message}"
       []

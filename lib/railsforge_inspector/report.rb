@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'time'
+
 # rubocop:disable Metrics/ClassLength, Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity, Layout/LineLength
 
 module RailsforgeInspector

@@ -35,13 +35,19 @@ module RailsforgeInspector
         end
       end
 
-      def initialize(log_lines)
+      def initialize(log_lines, threshold: RailsforgeInspector.configuration.slow_endpoint_threshold_ms)
         @log_lines = log_lines
+        @threshold = threshold
       end
 
       def analyze
         stats = parse_rails_log
-        stats.merge!(parse_lograge_log)
+
+        # Merge parsed lograge stats by concatenating duration lists rather
+        # than overwriting duplicate endpoints.
+        parse_lograge_log.each do |endpoint, durations|
+          (stats[endpoint] ||= []).concat(durations)
+        end
 
         stats
           .map { |endpoint, data| Result.new(endpoint: endpoint, avg_ms: average(data), count: data.size) }
