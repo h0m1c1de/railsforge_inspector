@@ -51,6 +51,7 @@ module RailsforgeInspector
 
         stats
           .map { |endpoint, data| Result.new(endpoint: endpoint, avg_ms: average(data), count: data.size) }
+          .select { |r| r.avg_ms >= @threshold }
           .sort_by { |r| -r.avg_ms }
           .first(10)
       end

@@ -71,21 +71,16 @@ module RailsforgeInspector
     private
 
     def read_log_lines
-      path = Pathname.new(@log_path)
-
-      unless path.exist?
+      unless File.exist?(@log_path)
         warn "⚠️  Log file not found: #{@log_path}"
         return []
       end
 
-      # Return an enumerator that opens the file and yields chomped lines.
-      # The enumerator's block is executed on each external iteration, so
-      # analyzers can iterate the returned object multiple times without
-      # exhausting a single file handle.
+      # Return an enumerator that streams the file using File.foreach. The
+      # enumerator re-opens the file on each external iteration so callers can
+      # iterate multiple times without exhausting a single file handle.
       Enumerator.new do |yielder|
-        path.open('r') do |f|
-          f.each_line(chomp: true) { |l| yielder << l }
-        end
+        File.foreach(@log_path, chomp: true) { |line| yielder << line }
       end
     rescue Errno::EACCES => e
       warn "⚠️  Cannot read log file: #{e.message}"

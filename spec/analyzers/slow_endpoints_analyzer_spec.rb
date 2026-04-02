@@ -26,7 +26,7 @@ RSpec.describe RailsforgeInspector::Analyzers::SlowEndpointsAnalyzer do
     it 'returns results sorted by avg_ms descending' do
       results = analyzer.analyze
       expect(results.first.endpoint).to include('/orders')
-      expect(results.first.avg_ms).to be > results.last.avg_ms
+      expect(results.first.avg_ms).to be >= results.last.avg_ms
     end
 
     it 'calculates the correct average' do
@@ -53,6 +53,8 @@ RSpec.describe RailsforgeInspector::Analyzers::SlowEndpointsAnalyzer do
         'method=POST path=/sessions status=302 duration=350.0 db=30.0'
       ]
     end
+
+    subject(:analyzer) { described_class.new(log_lines, threshold: 0) }
 
     it 'parses lograge lines' do
       results = analyzer.analyze
