@@ -263,3 +263,11 @@ the test suite before submitting changes.
 
 MIT
 
+## About
+
+Built by a Rails developer with 15+ years of production experience.
+59 tests. 4 tools. 3 introspectors. Zero config.
+MIT licensed.
+
+
+If this gem saves you time, consider sponsoring the project.
