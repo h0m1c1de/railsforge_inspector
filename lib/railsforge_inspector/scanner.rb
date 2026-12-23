@@ -1,91 +1,59 @@
 # frozen_string_literal: true
 
-# rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
-
-require 'pathname'
 require 'fileutils'
+require 'json'
 
 module RailsforgeInspector
-  # Orchestrates log parsing and runs all analyzers, then builds the report.
+  # Reads a log file, runs every analyzer, and returns the report.
   class Scanner
+    FORMATS = %i[text json sarif].freeze
+    ANALYZERS = {
+      coverage: Analyzers::CoverageAnalyzer,
+      slow_endpoints: Analyzers::SlowEndpointsAnalyzer,
+      query_counts: Analyzers::QueryCountAnalyzer,
+      n_plus_ones: Analyzers::NPlusOneAnalyzer,
+      job_failures: Analyzers::JobFailureAnalyzer,
+      db_hotspots: Analyzers::DatabaseHotspotAnalyzer
+    }.freeze
+
     def initialize(log_path: nil)
-      @log_path = log_path || RailsforgeInspector.configuration.log_path
+      @log_path = (log_path || RailsforgeInspector.configuration.log_path).to_s
     end
 
-    require 'json'
+    # Returns the report as a string, and also writes it to `write_to` if given.
+    def run(format: :text, write_to: nil)
+      format = format.to_sym
+      raise Error, "Unknown format: #{format}. Use #{FORMATS.join(', ')}." unless FORMATS.include?(format)
 
-    # Run the scanner and return the requested format.
-    # format: :text (default), :json, :sarif
-    # write_to: optional file path to write the output to (string)
-    # redact: when true, attempts to redact PII (IDs, quoted strings, IPs)
-    def run(format: :text, write_to: nil, redact: false)
-      lines = read_log_lines
-
-      slow_endpoints = Analyzers::SlowEndpointsAnalyzer.new(lines).analyze
-      n_plus_ones    = Analyzers::NPlusOneAnalyzer.new(lines).analyze
-      job_retries    = Analyzers::JobRetryAnalyzer.new(lines).analyze
-      db_hotspots    = Analyzers::DatabaseHotspotAnalyzer.new(lines).analyze
-
-      cost_estimate = CostEstimator.new(
-        slow_endpoints: slow_endpoints,
-        n_plus_ones: n_plus_ones,
-        job_retries: job_retries,
-        db_hotspots: db_hotspots
-      ).estimate
-
-      report = Report.new(
-        slow_endpoints: slow_endpoints,
-        n_plus_ones: n_plus_ones,
-        job_retries: job_retries,
-        db_hotspots: db_hotspots,
-        cost_estimate: cost_estimate
-      )
-
-      out = case format.to_sym
-            when :text
-              redact ? report.render_redacted : report.render
-            when :json
-              JSON.pretty_generate(report.to_h(redact: redact))
-            when :sarif
-              JSON.pretty_generate(report.to_sarif_hash(redact: redact))
-            else
-              warn "Unknown format: #{format}; falling back to text"
-              redact ? report.render_redacted : report.render
-            end
-
-      if write_to
-        begin
-          dir = File.dirname(write_to)
-          FileUtils.mkdir_p(dir) unless ['.', '/'].include?(dir)
-          File.write(write_to, out)
-        rescue Errno::EACCES => e
-          warn "⚠️  Cannot write report to #{write_to}: #{e.message}"
-        rescue SystemCallError => e
-          warn "⚠️  Cannot write report to #{write_to}: #{e.message}"
-        end
-      end
-
-      out
+      output = render(build_report, format)
+      write(output, write_to) if write_to
+      output
     end
 
     private
 
-    def read_log_lines
-      unless File.exist?(@log_path)
-        warn "⚠️  Log file not found: #{@log_path}"
-        return []
-      end
+    # The file is streamed, so a large log is never held in memory.
+    def build_report
+      analyzers = ANALYZERS.transform_values(&:new)
+      RequestLog.new(File.foreach(@log_path)).read(analyzers.values)
+      Report.new(**analyzers.transform_values(&:results))
+    rescue SystemCallError => e
+      raise Error, "Cannot read the log file: #{e.message}"
+    end
 
-      # Return an enumerator that streams the file using File.foreach. The
-      # enumerator re-opens the file on each external iteration so callers can
-      # iterate multiple times without exhausting a single file handle.
-      Enumerator.new do |yielder|
-        File.foreach(@log_path, chomp: true) { |line| yielder << line }
+    def render(report, format)
+      case format
+      when :json then JSON.pretty_generate(report.to_h)
+      when :sarif then JSON.pretty_generate(report.to_sarif_hash)
+      else report.render
       end
-    rescue Errno::EACCES => e
-      warn "⚠️  Cannot read log file: #{e.message}"
-      []
+    end
+
+    def write(output, path)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, output)
+    rescue SystemCallError => e
+      raise Error, "Cannot write the report: #{e.message}"
     end
   end
 end
-# rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength

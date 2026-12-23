@@ -1,0 +1,26 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'optparse'
+require 'railsforge_inspector'
+
+options = {}
+parser = OptionParser.new do |opts|
+  opts.banner = 'Usage: railsforge_inspector LOG_FILE [options]'
+  opts.on('--format FORMAT', 'text (default), json, or sarif') { |value| options[:format] = value }
+  opts.on('--output FILE', 'Write the report to a file') { |value| options[:write_to] = value }
+  opts.on('--version', 'Show the version') do
+    puts RailsforgeInspector::VERSION
+    exit
+  end
+end
+
+begin
+  parser.parse!
+  abort parser.help unless ARGV.size == 1
+
+  report = RailsforgeInspector::Scanner.new(log_path: ARGV.first).run(**options)
+  puts(options[:write_to] ? "Report written to #{options[:write_to]}" : report)
+rescue OptionParser::ParseError, RailsforgeInspector::Error => e
+  abort e.message
+end
