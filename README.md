@@ -6,13 +6,10 @@ It is also the first step of a [RailsForge](https://railsforge.ai) performance r
 
 ## Install
 
-The gem is not on RubyGems yet. Install it from this repository:
+Needs Ruby 3.1 or later.
 
 ```bash
-git clone https://github.com/h0m1c1de/railsforge_inspector
-cd railsforge_inspector
-gem build railsforge_inspector.gemspec
-gem install ./railsforge_inspector-0.2.0.gem
+gem install railsforge_inspector
 ```
 
 ## Use
@@ -23,7 +20,7 @@ railsforge_inspector log/production.log --output report.txt
 railsforge_inspector log/sidekiq.log --format json
 ```
 
-Formats are `text` (default), `json`, and `sarif`. The JSON report follows [schema/report.schema.json](schema/report.schema.json).
+Formats are `text` (default), `json`, and `sarif`. The JSON report follows [schema/report.schema.json](https://github.com/h0m1c1de/railsforge_inspector/blob/main/schema/report.schema.json).
 
 Inside a Rails app that has the gem in its Gemfile:
 
@@ -88,4 +85,4 @@ bundle exec rubocop
 
 ## License
 
-MIT
+[MIT](https://github.com/h0m1c1de/railsforge_inspector/blob/main/LICENSE)
