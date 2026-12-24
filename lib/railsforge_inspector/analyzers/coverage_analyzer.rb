@@ -17,7 +17,7 @@ module RailsforgeInspector
         "msg":"(?:start|done|fail)" |
         \sJID-\w+\s |
         \(Job\sID:\s
-      /x.freeze
+      /x
 
       attr_reader :results
 

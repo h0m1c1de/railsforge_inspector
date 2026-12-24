@@ -4,20 +4,20 @@ module RailsforgeInspector
   # Reduces a logged SQL statement to its shape: the same query with every value
   # removed. Reports only ever hold shapes, so they carry no customer data.
   module SqlShape
-    BINDS = /\s+\[(?:\[|nil).*\z/m.freeze
-    COMMENT = %r{/\*.*?(?:\*/|\z)|(?:\s|\A)(?:--|#).*\z}m.freeze
-    STRING = /'(?:[^']|'')*'/.freeze
-    DOUBLE_QUOTED = /"[^"]*"/.freeze
-    PLAIN_IDENTIFIER = /\A"\w+"\z/.freeze
-    NUMBER = /\$?(?<!\w)\d+(?:\.\d+)?(?:e[+-]?\d+)?\b/i.freeze
-    LIST = /\(\s*\?(?:\s*,\s*\?)+\s*\)/.freeze
-    VALUES = /\bVALUES\b.*?(?=\bRETURNING\b|\bON (?:CONFLICT|DUPLICATE)\b|\z)/im.freeze
+    BINDS = /\s+\[(?:\[|nil).*\z/m
+    COMMENT = %r{/\*.*?(?:\*/|\z)|(?:\s|\A)(?:--|#).*\z}m
+    STRING = /'(?:[^']|'')*'/
+    DOUBLE_QUOTED = /"[^"]*"/
+    PLAIN_IDENTIFIER = /\A"\w+"\z/
+    NUMBER = /\$?(?<!\w)\d+(?:\.\d+)?(?:e[+-]?\d+)?\b/i
+    LIST = /\(\s*\?(?:\s*,\s*\?)+\s*\)/
+    VALUES = /\bVALUES\b.*?(?=\bRETURNING\b|\bON (?:CONFLICT|DUPLICATE)\b|\z)/im
     # Double quotes hold a value, not a name, in these two places.
-    QUOTED_LIST = /\bIN\s*\(\s*"[^)]*\)/i.freeze
-    QUOTED_VALUE = /([=<>]\s*|\bLIKE\s+)"[^"]*"(?!\.)/i.freeze
+    QUOTED_LIST = /\bIN\s*\(\s*"[^)]*\)/i
+    QUOTED_VALUE = /([=<>]\s*|\bLIKE\s+)"[^"]*"(?!\.)/i
     # Escapes and dollar quoting make it unsafe to guess where a string ends.
-    UNUSUAL_QUOTING = /\\|\$[a-z_]*\$/i.freeze
-    TABLE = /\b(?:FROM|INTO|UPDATE|JOIN)\s+["`]?(?:\w+["`]?\.["`]?)?(\w+)/i.freeze
+    UNUSUAL_QUOTING = /\\|\$[a-z_]*\$/i
+    TABLE = /\b(?:FROM|INTO|UPDATE|JOIN)\s+["`]?(?:\w+["`]?\.["`]?)?(\w+)/i
 
     module_function
 
