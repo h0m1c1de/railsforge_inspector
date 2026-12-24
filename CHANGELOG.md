@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-24
 
 ### Added
 
@@ -11,6 +11,7 @@
 
 ### Changed
 
+- Ruby 3.1 or later is required
 - Endpoints are grouped by controller and action, and ranked by total time with the 95th percentile
 - Overlapping requests are kept apart when the log has request tags
 - N+1 detection compares whole queries instead of counting every query on a table

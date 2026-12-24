@@ -31,16 +31,16 @@ module RailsforgeInspector
       end
     end
 
-    ANSI = /\e\[[\d;]*m/.freeze
-    LOGGER_PREFIX = /\A[A-Z], \[\S+ #(\d+)\]\s+[A-Z]+ -- [^:]*: /.freeze
-    TAGS = /\A(?:\[[^\]]*\]\s*)+/.freeze
-    STARTED = /Started ([A-Z]+) "([^"]*)"/.freeze
-    PROCESSING = /Processing by (\S+#\S+) as/.freeze
-    COMPLETED = /Completed \d{3}\b.*? in (\d+(?:\.\d+)?)ms/.freeze
-    QUERY_COUNT = /\((\d+) quer(?:y|ies), (\d+) cached\)/.freeze
-    SQL = /\A[^()"]{0,100}\((\d+(?:\.\d+)?)ms\)\s+((?:SELECT|INSERT|UPDATE|DELETE|WITH)\b.*)/im.freeze
-    CACHED = /\ACACHE\b/.freeze
-    LOGRAGE = /\bmethod=(\S+) path=(\S+) .*?\bduration=(\d+(?:\.\d+)?)/.freeze
+    ANSI = /\e\[[\d;]*m/
+    LOGGER_PREFIX = /\A[A-Z], \[\S+ #(\d+)\]\s+[A-Z]+ -- [^:]*: /
+    TAGS = /\A(?:\[[^\]]*\]\s*)+/
+    STARTED = /Started ([A-Z]+) "([^"]*)"/
+    PROCESSING = /Processing by (\S+#\S+) as/
+    COMPLETED = /Completed \d{3}\b.*? in (\d+(?:\.\d+)?)ms/
+    QUERY_COUNT = /\((\d+) quer(?:y|ies), (\d+) cached\)/
+    SQL = /\A[^()"]{0,100}\((\d+(?:\.\d+)?)ms\)\s+((?:SELECT|INSERT|UPDATE|DELETE|WITH)\b.*)/im
+    CACHED = /\ACACHE\b/
+    LOGRAGE = /\bmethod=(\S+) path=(\S+) .*?\bduration=(\d+(?:\.\d+)?)/
     # Requests that never log a Completed line are let go after this many.
     MAX_OPEN = 5_000
 

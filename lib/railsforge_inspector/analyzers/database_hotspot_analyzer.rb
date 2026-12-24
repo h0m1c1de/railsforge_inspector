@@ -14,7 +14,7 @@ module RailsforgeInspector
         end
       end
 
-      NARROWED = /\b(?:WHERE|LIMIT|JOIN)\b/i.freeze
+      NARROWED = /\b(?:WHERE|LIMIT|JOIN)\b/i
       TOP_N = 10
 
       def initialize
