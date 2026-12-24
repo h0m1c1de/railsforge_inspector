@@ -9,7 +9,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     env:
-      RUBY_VERSION: ruby-4.0.0
+      RUBY_VERSION: '4.0'
       RUBOCOP_CACHE_ROOT: tmp/rubocop
     steps:
       - name: Checkout code
