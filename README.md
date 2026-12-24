@@ -83,6 +83,10 @@ bundle exec rubocop
 
 `bin/setup-hooks` turns on an optional hook that runs RuboCop before each commit.
 
+### Release
+
+Update `lib/railsforge_inspector/version.rb` and the changelog, merge to `main`, then push a tag that matches the version, such as `v0.2.0`. The release workflow runs the specs and publishes the gem to RubyGems.
+
 ## License
 
 [MIT](https://github.com/h0m1c1de/railsforge_inspector/blob/main/LICENSE)
