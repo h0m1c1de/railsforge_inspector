@@ -1,64 +1,36 @@
 # frozen_string_literal: true
 
-# rubocop:disable Metrics/BlockLength
-
 require 'spec_helper'
-require 'railsforge_inspector/analyzers/n_plus_one_analyzer'
 
 RSpec.describe RailsforgeInspector::Analyzers::NPlusOneAnalyzer do
-  subject(:analyzer) { described_class.new(log_lines, threshold: 3) }
-
-  context 'with repeated SELECT queries in a request' do
-    let(:log_lines) do
-      lines = ['Started GET "/users" for 127.0.0.1']
-      lines << 'Processing by UsersController#index as HTML'
-      8.times { lines << '  User Load (1.2ms)  SELECT "users".* FROM "users" WHERE "users"."id" = 42' }
-      lines << 'Completed 200 OK in 500ms'
-      lines
-    end
-
-    it 'detects the N+1 pattern' do
-      results = analyzer.analyze
-      expect(results).not_to be_empty
-    end
-
-    it 'identifies the correct location' do
-      result = analyzer.analyze.first
-      expect(result.location).to eq('UsersController#index')
-    end
-
-    it 'identifies the correct table' do
-      result = analyzer.analyze.first
-      expect(result.table).to eq('users')
-    end
-
-    it 'reports the correct count' do
-      result = analyzer.analyze.first
-      expect(result.count).to eq(8)
-    end
+  def request(*queries)
+    ['Started GET "/orders" for 127.0.0.1', 'Processing by OrdersController#index as HTML',
+     *queries.map { |sql| "  Item Load (1.2ms)  #{sql}" }, 'Completed 200 OK in 500ms']
   end
 
-  context 'when queries are below threshold' do
-    let(:log_lines) do
-      lines = ['Started GET "/users" for 127.0.0.1']
-      lines << 'Processing by UsersController#index as HTML'
-      2.times { lines << '  User Load (1.2ms)  SELECT "users".* FROM "users" WHERE id = 1' }
-      lines << 'Completed 200 OK in 200ms'
-      lines
-    end
-
-    it 'returns no findings' do
-      expect(analyzer.analyze).to be_empty
-    end
+  def item_queries(count)
+    Array.new(count) { |id| "SELECT * FROM \"items\" WHERE \"items\".\"order_id\" = #{id}" }
   end
 
-  context 'with empty log' do
-    let(:log_lines) { [] }
+  def analyze(lines)
+    described_class.analyze(lines, threshold: 3)
+  end
 
-    it 'returns empty array' do
-      expect(analyzer.analyze).to eq([])
-    end
+  it 'reports the repeats per request and how many requests had them' do
+    results = analyze(request(*item_queries(8)) + request(*item_queries(5)))
+
+    expect(results.size).to eq(1)
+    expect(results.first).to have_attributes(location: 'OrdersController#index', table: 'items', repeats: 8,
+                                             requests: 2)
+  end
+
+  it 'ignores different queries on the same table' do
+    queries = %w[a b c d e].map { |column| "SELECT #{column} FROM \"items\"" }
+
+    expect(analyze(request(*queries))).to be_empty
+  end
+
+  it 'ignores repeats up to the threshold' do
+    expect(analyze(request(*item_queries(3)))).to be_empty
   end
 end
-
-# rubocop:enable Metrics/BlockLength

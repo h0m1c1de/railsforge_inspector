@@ -1,19 +1,21 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Railsforge Inspector Report",
+  "title": "RailsForge Inspector Report",
   "type": "object",
-  "required": ["metadata", "cost_estimate", "slow_endpoints", "n_plus_ones", "job_retries", "db_hotspots", "recommendations"],
+  "required": ["metadata", "coverage", "notes", "slow_endpoints", "query_counts", "n_plus_ones", "job_failures", "db_hotspots", "recommendations"],
   "properties": {
-    "metadata": { "type": "object", "required": ["title", "generated_at"] },
-    "cost_estimate": {
+    "metadata": { "type": "object", "required": ["title", "version", "generated_at"] },
+    "coverage": {
       "type": "object",
-      "required": ["low_usd", "high_usd", "breakdown"],
-      "properties": { "low_usd": { "type": "number" }, "high_usd": { "type": "number" }, "breakdown": { "type": "object" } }
+      "required": ["requests", "queries", "job_lines"],
+      "properties": { "requests": { "type": "integer" }, "queries": { "type": "integer" }, "job_lines": { "type": "integer" } }
     },
-    "slow_endpoints": { "type": "array" },
-    "n_plus_ones": { "type": "array" },
-    "job_retries": { "type": "array" },
-    "db_hotspots": { "type": "array" },
-    "recommendations": { "type": "array" }
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "slow_endpoints": { "type": "array", "items": { "type": "object", "required": ["endpoint", "requests", "avg_ms", "p95_ms", "total_ms"] } },
+    "query_counts": { "type": "array", "items": { "type": "object", "required": ["endpoint", "requests", "avg_queries", "max_queries"] } },
+    "n_plus_ones": { "type": "array", "items": { "type": "object", "required": ["location", "table", "query", "repeats", "requests"] } },
+    "job_failures": { "type": "array", "items": { "type": "object", "required": ["job_class", "failures"] } },
+    "db_hotspots": { "type": "array", "items": { "type": "object", "required": ["query", "runs", "total_ms", "reads_all_rows"] } },
+    "recommendations": { "type": "array", "items": { "type": "string" } }
   }
 }
